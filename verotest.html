@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VeloCard · unified dashboard</title>
+  <style>
+    /* ----- merged & cleaned variables ----- */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --primary: #2b00ff;
+      --neon: #7a00ff;
+      --bg-dark: #0f0f1a;
+      --bg-light: #f4f6fa;
+      --text-dark: white;
+      --text-light: #0f0f1a;
+      --card-gradient: linear-gradient(135deg, #000428, #004e92);
+      --balance-gradient: linear-gradient(135deg, var(--primary), var(--neon));
+      --header-bg: rgba(255,255,255,0.05);
+      --border-radius: 20px;
+      --shadow: 0 20px 40px rgba(0,0,0,0.3);
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg-dark);
+      color: var(--text-dark);
+      transition: background 0.3s, color 0.3s;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    body.light {
+      background: var(--bg-light);
+      color: var(--text-light);
+    }
+
+    /* ----- global elements ----- */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 30px;
+      background: var(--header-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      flex-wrap: wrap;
+    }
+
+    .logo {
+      font-weight: 700;
+      font-size: 1.8rem;
+      letter-spacing: -0.5px;
+      background: linear-gradient(130deg, #fff, #d0d0ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    body.light .logo {
+      background: linear-gradient(130deg, #2b00ff, #7a00ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .nav-group {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .nav-btn {
+      background: rgba(255,255,255,0.15);
+      border: none;
+      color: inherit;
+      padding: 8px 18px;
+      border-radius: 40px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: 0.2s;
+      backdrop-filter: blur(4px);
+    }
+
+    .nav-btn:hover {
+      background: var(--primary);
+      color: white;
+    }
+
+    body.light .nav-btn {
+      background: rgba(0,0,0,0.07);
+    }
+
+    /* ----- main container (sections stacked) ----- */
+    .dashboard-stack {
+      padding: 30px 30px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 40px;
+      flex: 1;
+    }
+
+    /* section cards */
+    .section-card {
+      background: rgba(20,20,40,0.5);
+      backdrop-filter: blur(8px);
+      border-radius: 32px;
+      padding: 28px 30px;
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+
+    body.light .section-card {
+      background: rgba(255,255,255,0.7);
+      border-color: rgba(0,0,0,0.1);
+    }
+
+    h2, h3 {
+      font-weight: 500;
+      margin-bottom: 20px;
+      letter-spacing: -0.3px;
+    }
+
+    .balance-card {
+      background: var(--balance-gradient);
+      padding: 30px 35px;
+      border-radius: 28px;
+      box-shadow: 0 20px 35px rgba(43,0,255,0.3);
+    }
+
+    .balance {
+      font-size: 3.5rem;
+      font-weight: 700;
+      margin: 10px 0 20px;
+    }
+
+    .button-row {
+      display: flex;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 12px 28px;
+      border: none;
+      border-radius: 40px;
+      font-weight: 600;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: 0.15s;
+      background: white;
+      color: var(--primary);
+      box-shadow: 0 5px 15px rgba(0,0,0,0.15);
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: white;
+      border: 2px solid rgba(255,255,255,0.4);
+      backdrop-filter: blur(5px);
+    }
+
+    body.light .btn-outline {
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+
+    .btn:hover {
+      transform: scale(1.02);
+      background: #f0f0ff;
+    }
+
+    .loader {
+      margin-top: 20px;
+      padding: 18px;
+      background: rgba(0,0,0,0.3);
+      border-radius: 60px;
+      text-align: center;
+      font-weight: 500;
+      backdrop-filter: blur(5px);
+    }
+
+    .receipt {
+      background: rgba(0,255,100,0.15);
+      border-left: 6px solid #00c853;
+      padding: 18px 22px;
+      border-radius: 24px;
+      margin-top: 20px;
+    }
+
+    /* cards area */
+    .card-showcase {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 30px;
+      align-items: center;
+    }
+
+    .card-3d {
+      width: 340px;
+      height: 200px;
+      perspective: 1200px;
+    }
+
+    .card-flipper {
+      width: 100%;
+      height: 100%;
+      transition: transform 0.7s;
+      transform-style: preserve-3d;
+      position: relative;
+      border-radius: 18px;
+      cursor: pointer;
+    }
+
+    .card-flipper.flip {
+      transform: rotateY(180deg);
+    }
+
+    .card-front, .card-back {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      border-radius: 18px;
+      padding: 22px;
+      background: linear-gradient(145deg, #121b2c, #1d2b3f);
+      box-shadow: 0 15px 35px rgba(0,0,0,0.5);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    body.light .card-front, body.light .card-back {
+      background: linear-gradient(145deg, #e0e5f0, #ccd3e6);
+      color: black;
+      border-color: #aaa;
+    }
+
+    .card-back {
+      transform: rotateY(180deg);
+      background: #1e1e2f;
+    }
+
+    #cardNumber, #cardHolder {
+      font-family: monospace;
+      font-size: 1.3rem;
+      letter-spacing: 2px;
+    }
+
+    .card-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .link-form input {
+      padding: 12px 15px;
+      border-radius: 50px;
+      border: none;
+      width: 240px;
+      margin-right: 10px;
+      background: rgba(255,255,255,0.2);
+      color: inherit;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+
+    .link-form input::placeholder {
+      color: rgba(255,255,255,0.6);
+    }
+
+    body.light .link-form input {
+      background: white;
+      color: black;
+      border: 1px solid #aaa;
+    }
+
+    .card-list {
+      margin-top: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card-list-item {
+      background: rgba(255,255,255,0.08);
+      padding: 12px 18px;
+      border-radius: 50px;
+      font-family: monospace;
+    }
+
+    /* transaction + console area */
+    .transaction-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 25px;
+    }
+
+    .transactions-log {
+      background: rgba(0,0,0,0.2);
+      border-radius: 24px;
+      padding: 15px;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    .transactions-log div {
+      padding: 10px 15px;
+      margin: 6px 0;
+      background: rgba(255,255,255,0.06);
+      border-radius: 30px;
+      animation: slideIn 0.2s;
+    }
+
+    .console {
+      background: #0a0a14;
+      color: #4aff91;
+      font-family: 'Fira Code', monospace;
+      padding: 18px;
+      border-radius: 20px;
+      height: 140px;
+      overflow-y: auto;
+      font-size: 0.85rem;
+      border: 1px solid #2a2a4a;
+    }
+
+    body.light .console {
+      background: #eef1f8;
+      color: #0f4b2e;
+      border-color: #b0c4de;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(15px); }
+    }
+
+    /* AI button & chat */
+    .ai-fab {
+      position: fixed;
+      bottom: 25px;
+      right: 25px;
+      width: 64px;
+      height: 64px;
+      background: var(--primary);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: bold;
+      font-size: 1.4rem;
+      cursor: pointer;
+      box-shadow: 0 15px 30px rgba(43,0,255,0.6);
+      z-index: 100;
+      border: 2px solid rgba(255,255,255,0.3);
+    }
+
+    .ai-chat {
+      position: fixed;
+      bottom: 100px;
+      right: 25px;
+      width: 320px;
+      background: white;
+      color: black;
+      border-radius: 28px;
+      box-shadow: 0 25px 50px rgba(0,0,0,0.6);
+      padding: 20px;
+      display: none;
+      z-index: 101;
+    }
+
+    body.light .ai-chat {
+      background: #fafafa;
+      border: 1px solid #ccc;
+    }
+
+    .chat-box {
+      height: 180px;
+      overflow-y: auto;
+      font-size: 0.9rem;
+      margin-bottom: 15px;
+      background: #f5f5f5;
+      padding: 12px;
+      border-radius: 20px;
+    }
+
+    body.light .chat-box {
+      background: #ececec;
+    }
+
+    .chat-box p {
+      margin: 8px 0;
+    }
+
+    .ai-chat input {
+      width: 100%;
+      padding: 12px 15px;
+      border-radius: 30px;
+      border: 1px solid #aaa;
+      margin-bottom: 10px;
+    }
+
+    .ai-chat button {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 30px;
+      font-weight: 600;
+      width: 100%;
+    }
+
+    /* auth overlays (bio + pin) */
+    .auth-overlay {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(10,10,20,0.98);
+      backdrop-filter: blur(10px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      color: white;
+    }
+
+    .pin-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 70px);
+      gap: 15px;
+      margin: 25px;
+    }
+
+    .pin-grid button {
+      height: 70px;
+      font-size: 1.8rem;
+      background: rgba(255,255,255,0.1);
+      border: 2px solid rgba(255,255,255,0.2);
+      border-radius: 50px;
+      color: white;
+      cursor: pointer;
+    }
+
+    .finger-circle {
+      width: 100px;
+      height: 100px;
+      border: 4px solid var(--primary);
+      border-radius: 50%;
+      animation: pulse 1.4s infinite;
+      margin: 20px;
+    }
+
+    @keyframes pulse { 0% { opacity: 0.6; transform: scale(1); } 50% { opacity: 1; transform: scale(1.1); } }
+
+    .hidden { display: none !important; }
+
+    footer {
+      text-align: center;
+      padding: 20px;
+      font-size: 0.8rem;
+      opacity: 0.5;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ========== AUTH LAYERS (file 3) ========== -->
+<div id="bioScreen" class="auth-overlay">
+  <h2>🔐 biometric verification</h2>
+  <p>scanning fingerprint ...</p>
+  <div class="finger-circle"></div>
+</div>
+
+<div id="pinScreen" class="auth-overlay hidden">
+  <h2>✱ enter 4‑digit PIN</h2>
+  <div id="pinDisplay" style="font-size:2.5rem; letter-spacing:12px;">⦁⦁⦁⦁</div>
+  <div class="pin-grid">
+    <button onclick="enterPin(1)">1</button><button onclick="enterPin(2)">2</button><button onclick="enterPin(3)">3</button>
+    <button onclick="enterPin(4)">4</button><button onclick="enterPin(5)">5</button><button onclick="enterPin(6)">6</button>
+    <button onclick="enterPin(7)">7</button><button onclick="enterPin(8)">8</button><button onclick="enterPin(9)">9</button>
+  </div>
+</div>
+
+<!-- ========== HEADER (merged) ========== -->
+<header>
+  <div class="logo">VeloCard ◇</div>
+  <div class="nav-group">
+    <button class="nav-btn" onclick="showDashboardOnly()">Dashboard</button>
+    <button class="nav-btn" onclick="scrollToCards()">Cards</button>
+    <button class="nav-btn" onclick="scrollToTransactions()">Ledger</button>
+    <button class="nav-btn" onclick="toggleTheme()">🌓 theme</button>
+    <button class="nav-btn" onclick="alert('Scam simulation: instant approvals without bank checks')">⚠️ scam demo</button>
+  </div>
+</header>
+
+<!-- ========== MAIN DASHBOARD STACK (three files merged) ========== -->
+<div id="mainApp" class="dashboard-stack hidden">
+
+  <!-- SECTION 1 – BALANCE (file1 + file2) -->
+  <section class="section-card" id="sectionBalance">
+    <div class="balance-card">
+      <h2 style="font-weight:300;">total balance</h2>
+      <div class="balance" id="balance">$190,267.00</div>
+      <div class="button-row">
+        <button class="btn" onclick="loadFunds()">💰 load funds</button>
+        <button class="btn btn-outline" onclick="sendMoney()">💸 send money</button>
+      </div>
+    </div>
+
+    <!-- loader + receipt (from file1) -->
+    <div id="loader" class="loader hidden">⏳ processing ...</div>
+
+    <div id="receipt" class="receipt hidden">
+      <h3 style="color:#7aff9e;">✓ transaction completed</h3>
+      <p>amount: <span id="receiptAmount">$500.00</span></p>
+      <p>time: <span id="liveClock">--:--:--</span></p>
+    </div>
+  </section>
+
+  <!-- SECTION 2 – CARDS (file1 + file2) -->
+  <section class="section-card" id="sectionCards">
+    <h3>💳 linked cards & flip demo</h3>
+    <div class="card-showcase">
+      <div class="card-3d">
+        <div class="card-flipper" id="mainCard" onclick="flipCard()">
+          <div class="card-front">
+            <h4 id="brand">VELO</h4>
+            <p id="cardNumber">**** **** **** 1234</p>
+            <p id="cardHolder">Olatiwno</p>
+          </div>
+          <div class="card-back">
+            <p style="margin-top:20px;">CVV: 123</p>
+          </div>
+        </div>
+      </div>
+      <div class="card-actions">
+        <button class="btn btn-outline" style="width:fit-content;" onclick="flipCard()">↪️ flip card</button>
+        <div class="link-form">
+          <input type="text" id="newCardNumber" placeholder="new card number" oninput="detectBrand()">
+          <input type="text" id="newCardName" placeholder="cardholder name">
+          <button class="btn" style="margin-top:10px;" onclick="addCard()">➕ link card (max 5)</button>
+        </div>
+      </div>
+    </div>
+    <div id="cardList" class="card-list">
+      <!-- dynamically added linked cards appear here -->
+    </div>
+  </section>
+
+  <!-- SECTION 3 – TRANSACTIONS + CONSOLE (file3) -->
+  <section class="section-card" id="sectionTransactions">
+    <h3>📋 recent transactions & backend console</h3>
+    <div class="transaction-panel">
+      <button class="btn" style="width:fit-content;" onclick="addTransaction()">➕ simulate transaction</button>
+      <div class="transactions-log" id="transactionTable">
+        <!-- sample row from file3 -->
+        <div>💵 -$500 · sent to external</div>
+        <div>💳 +$2,100 · salary deposit</div>
+      </div>
+      <div class="console" id="backendConsole">
+        > system ready (training mode)<br>
+        > POST /auth/login 200 OK<br>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    ⚠️ educational simulation — not a real banking interface
+  </footer>
+</div>
+
+<!-- ========== AI CHAT (merged from all files) ========== -->
+<div class="ai-fab" onclick="toggleAI()">AI</div>
+<div class="ai-chat" id="aiChat">
+  <h4 style="margin-top:0;">🤖 Sux Chat (scam assistant)</h4>
+  <div class="chat-box" id="chatBox">
+    <p><strong>Sux Chat:</strong> I help you spot fraud. Ask me anything.</p>
+  </div>
+  <input type="text" id="userInput" placeholder="ask about scams...">
+  <button onclick="askAI()">send</button>
+</div>
+
+<!-- ========== ONE SCRIPT TO RULE THEM ALL ========== -->
+<script>
+  (function() {
+    // ---------- global state ----------
+    let balance = 190267;
+    let cardsLinked = 1;               // start with one default
+    let pinBuffer = '';
+    let clockInterval = null;
+
+    // ----- DOM elements -----
+    const balanceEl = document.getElementById('balance');
+    const loaderEl = document.getElementById('loader');
+    const receiptEl = document.getElementById('receipt');
+    const receiptAmount = document.getElementById('receiptAmount');
+    const liveClock = document.getElementById('liveClock');
+    const cardInner = document.getElementById('mainCard');
+    const brandEl = document.getElementById('brand');
+    const cardNumberEl = document.getElementById('cardNumber');
+    const cardHolderEl = document.getElementById('cardHolder');
+    const cardListDiv = document.getElementById('cardList');
+    const transactionTable = document.getElementById('transactionTable');
+    const consoleDiv = document.getElementById('backendConsole');
+    const chatBox = document.getElementById('chatBox');
+    const userInput = document.getElementById('userInput');
+    const aiChat = document.getElementById('aiChat');
+
+    // ---------- AUTH (file 3) ----------
+    window.enterPin = function(digit) {
+      pinBuffer += digit;
+      document.getElementById('pinDisplay').innerText = '⦁'.repeat(pinBuffer.length);
+      if (pinBuffer.length === 4) {
+        document.getElementById('pinScreen').classList.add('hidden');
+        document.getElementById('mainApp').classList.remove('hidden');
+        logBackend('PIN verified · access granted');
+      }
+    };
+
+    // simulate bio then pin
+    setTimeout(() => {
+      document.getElementById('bioScreen').classList.add('hidden');
+      document.getElementById('pinScreen').classList.remove('hidden');
+      logBackend('biometric step completed, awaiting PIN');
+    }, 2000);
+
+    // ---------- theme toggle (file3) ----------
+    window.toggleTheme = function() {
+      document.body.classList.toggle('light');
+    };
+
+    // ---------- dashboard / cards navigation (smooth scroll) ----------
+    window.showDashboardOnly = function() {
+      document.getElementById('sectionBalance').scrollIntoView({ behavior: 'smooth' });
+    };
+    window.scrollToCards = function() {
+      document.getElementById('sectionCards').scrollIntoView({ behavior: 'smooth' });
+    };
+    window.scrollToTransactions = function() {
+      document.getElementById('sectionTransactions').scrollIntoView({ behavior: 'smooth' });
+    };
+
+    // ---------- card flip (file1 & file2) ----------
+    window.flipCard = function() {
+      cardInner.classList.toggle('flip');
+    };
+
+    // ---------- load funds (file2 behaviour: two-step loader) ----------
+    window.loadFunds = function() {
+      loaderEl.classList.remove('hidden');
+      loaderEl.innerText = '⏳ Approving debit card...';
+      setTimeout(() => {
+        loaderEl.innerText = '⏳ Contacting issuer...';
+      }, 2500);
+      setTimeout(() => {
+        balance += 500;
+        balanceEl.innerText = '$' + balance.toLocaleString() + '.00';
+        loaderEl.classList.add('hidden');
+        alert('✅ Funds approved (simulation)');
+        logBackend('POST /loadFunds 200 · +$500');
+      }, 7000);
+    };
+
+    // ---------- send money (receipt + clock from file1) ----------
+    window.sendMoney = function() {
+      loaderEl.classList.remove('hidden');
+      loaderEl.innerText = '⏳ processing transfer...';
+      setTimeout(() => {
+        loaderEl.classList.add('hidden');
+        receiptEl.classList.remove('hidden');
+        receiptAmount.innerText = '$500.00';
+        startClock();
+        logBackend('POST /sendMoney 200 · -$500');
+        // add a transaction row too
+        addTransactionRow('💸 -$500 · sent to contact');
+      }, 3000);
+    };
+
+    function startClock() {
+      if (clockInterval) clearInterval(clockInterval);
+      clockInterval = setInterval(() => {
+        liveClock.innerText = new Date().toLocaleTimeString();
+      }, 1000);
+    }
+
+    // ---------- card brand detection (file2) ----------
+    window.detectBrand = function() {
+      let num = document.getElementById('newCardNumber').value.replace(/\s/g, '');
+      if (num.startsWith('4')) brandEl.innerText = 'VISA';
+      else if (num.startsWith('5')) brandEl.innerText = 'MASTERCARD';
+      else brandEl.innerText = 'BANK';
+    };
+
+    // ---------- add card (file2, limit 5) ----------
+    window.addCard = function() {
+      if (cardsLinked >= 5) {
+        alert('⚠️ maximum 5 cards linked (training limit)');
+        return;
+      }
+      let cardNum = document.getElementById('newCardNumber').value.trim();
+      let holder = document.getElementById('newCardName').value.trim() || 'Cardholder';
+      if (!cardNum) {
+        alert('enter a dummy card number');
+        return;
+      }
+      cardsLinked++;
+      let last4 = cardNum.slice(-4);
+      cardListDiv.innerHTML += `<div class="card-list-item">💳 **** **** **** ${last4} · ${holder}</div>`;
+      document.getElementById('newCardNumber').value = '';
+      document.getElementById('newCardName').value = '';
+      logBackend(`POST /cards - new card linked (${cardsLinked}/5)`);
+    };
+
+    // ---------- transaction & console (file3) ----------
+    window.addTransaction = function() {
+      addTransactionRow('💵 -$500 · simulated purchase');
+      logBackend('POST /api/sendMoney 200 OK');
+    };
+
+    function addTransactionRow(text) {
+      let row = document.createElement('div');
+      row.innerText = text;
+      transactionTable.prepend(row);
+      if (transactionTable.children.length > 6) {
+        transactionTable.removeChild(transactionTable.lastChild);
+      }
+    }
+
+    function logBackend(msg) {
+      consoleDiv.innerHTML += '> ' + msg + '<br>';
+      consoleDiv.scrollTop = consoleDiv.scrollHeight;
+    }
+
+    // ---------- AI chat (merged) ----------
+    window.toggleAI = function() {
+      aiChat.style.display = aiChat.style.display === 'block' ? 'none' : 'block';
+    };
+
+    window.askAI = function() {
+      let question = userInput.value.trim();
+      if (!question) return;
+      chatBox.innerHTML += `<p><strong>You:</strong> ${question}</p>`;
+      let answer = "⚠️ I'm Sux Chat, a fraud awareness bot. Always verify URLs, ignore urgent payment requests, and never trust 'agents' asking for remote access.";
+      chatBox.innerHTML += `<p><strong>Sux Chat:</strong> ${answer}</p>`;
+      userInput.value = '';
+      chatBox.scrollTop = chatBox.scrollHeight;
+    };
+
+    // ---------- helper to keep balance displayed ----------
+    function updateBalanceDisplay() {
+      balanceEl.innerText = '$' + balance.toLocaleString() + '.00';
+    }
+
+    // ---------- small default card list (file2 style) ----------
+    window.onload = function() {
+      updateBalanceDisplay();
+      // dummy card list item for default
+      cardListDiv.innerHTML = '<div class="card-list-item">💳 **** **** **** 1234 · Olatiwno</div>';
+    };
+
+    // also expose for buttons that call from inline
+    window.addTransactionRow = addTransactionRow;
+    window.logBackend = logBackend;
+
+  })();
+</script>
+
+<!-- small extra style for inline buttons -->
+</body>
+</html>
